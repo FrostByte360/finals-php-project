@@ -1,4 +1,18 @@
 <!DOCTYPE html>
+<?php
+session_start();
+
+$signupError = $_SESSION["signup_error"] ?? "";
+
+unset($_SESSION["signup_error"]);
+?>
+<?php if (!empty($signupError)): ?>
+
+    <div class="error-message">
+        <?php echo htmlspecialchars($signupError); ?>
+    </div>
+
+<?php endif; ?>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -121,6 +135,28 @@
         <input type="text" name="property_location"
                class="input-fields">
 
+<label for="boarding_house_name" class="form-labels">
+    Boarding House Name
+</label>
+
+<input
+    type="text"
+    id="boarding_house_name"
+    name="boarding_house_name"
+    placeholder="Enter boarding house name"
+    class="input-fields"
+>
+
+<label for="property_description" class="form-labels">
+    Property Description
+</label>
+
+<textarea
+    id="property_description"
+    name="property_description"
+    placeholder="Describe your boarding house"
+    class="textarea-fields"
+></textarea>
     </div>
 
     <div class="terms-of-service">

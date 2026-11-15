@@ -503,6 +503,52 @@ body {
 }
 
 /* ========================================
+   MODAL ACTION BUTTONS
+======================================== */
+
+.modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.inquire-button,
+.modal-actions .modal-favorite-button {
+  width: 100%;
+  min-height: 43px;
+  margin-top: 0;
+
+  border: none;
+  border-radius: 8px;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.inquire-button {
+  background-color: #516f96;
+  color: white;
+}
+
+.inquire-button:hover {
+  background-color: #3d5678;
+}
+
+.modal-actions .modal-favorite-button {
+  background-color: #e7eff8;
+  color: #516f96;
+  border: 1px solid #ccd5df;
+}
+
+.modal-actions .modal-favorite-button:hover {
+  background-color: #d6e5f5;
+}
+
+/* ========================================
    ACTIVE NAVIGATION BUTTON
 ======================================== */
 
@@ -543,4 +589,51 @@ body {
   .modal-content {
     padding: 25px;
   }
+}
+
+/* ========================================
+   PROPERTY PHOTO GALLERY
+======================================== */
+
+.property-photo-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+.property-photo {
+  width: 100%;
+  height: 145px;
+  overflow: hidden;
+  border-radius: 12px;
+  background-color: #e7eff8;
+}
+
+.property-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.3s ease;
+}
+
+.property-photo:hover img {
+  transform: scale(1.05);
+}
+
+/* RESPONSIVE PHOTO GALLERY */
+
+@media (max-width: 500px) {
+  .property-photo {
+    height: 110px;
+  }
+}
+
+.header-profile {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  text-decoration: none;
 }

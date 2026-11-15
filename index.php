@@ -1,3 +1,11 @@
+<?php
+session_start();
+
+$loginError = $_SESSION["login_error"] ?? "";
+
+unset($_SESSION["login_error"]);
+?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -38,11 +46,11 @@
             <p>Login to find the best boarding house of your choice!</p>
         </div>
         <div class="second-inner-rbox">
-            <form>
-            <input type="email" name="email" placeholder="Enter Email Address" required>
+            <form action="process_login.php" method="POST" autocomplete="on">
+            <input type="email" name="email" placeholder="Enter Email Address" autocomplete="off" required>
             <br><br>
 
-            <input type="password" name="password" placeholder="Enter User Password" required>
+            <input type="password" name="password" placeholder="Enter User Password" autocomplete="new-password" required>
             <br><br>
             <input type="submit" value="Login"></input>
         </form>
@@ -50,7 +58,11 @@
 <!-- =============================================================================================== -->
 
         <!-- Echo Goes Here For the Invalid Entry -->
-        <p style="color: red;"></p>
+        <?php if ($loginError !== ""): ?>
+    <p style="color: red; text-align: center; border: none">
+        <?= htmlspecialchars($loginError) ?>
+    </p>
+<?php endif; ?>
         </div>
 
 <!-- =============================================================================================== -->

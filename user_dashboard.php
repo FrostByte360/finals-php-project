@@ -1,3 +1,10 @@
+<?php
+
+require_once "auth.php";
+
+requireAuth("boarder");
+
+?>
 
 <!DOCTYPE html>
 <html lang="en">
@@ -9,7 +16,11 @@
     <link rel="stylesheet" href="styleUserDashboard.css">
     <script src="userDashboard.js" defer></script>
 </head>
-<body>
+<body
+    data-role="user"
+    data-account-id="boarder_1"
+    data-account-name="Mark"
+>
 
     <!-- ======================================== STRICTLY DO NOT TOUCH THE CODE BELOW THIS LINE ======================================== -->
 
@@ -29,10 +40,12 @@
         </div>
 
         <div class="logo-container-profile">
-            <div class="header-profile">
-                <img class="logo-profile" src="assets/user.png">
-            </div>
-        </div>
+    <a href="profile.php" class="header-profile">
+        <img class="logo-profile"
+             src="assets/user.png"
+             alt="Account Profile">
+    </a>
+</div>
     </div>
 
     <!-- ======================================== STRICTLY DO NOT TOUCH THE CODE ABOVE THIS LINE ======================================== -->
@@ -56,9 +69,9 @@
             Favorites
         </a>
 
-        <a href="#" class="custom-button">
-            Messages
-        </a>
+        <a href="user_messages.php" class="custom-button">
+    Messages
+</a>
     </div>
 
     <!-- BOARDING HOUSE DIRECTORY -->

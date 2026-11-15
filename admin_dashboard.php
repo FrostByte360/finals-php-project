@@ -1,3 +1,11 @@
+<?php
+
+require_once "auth.php";
+
+requireAuth("landlord");
+
+?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -30,9 +38,12 @@
             <img id="notif" src="assets/notif.png">
         </div> -->
         <div class="logo-container-profile">
-            <div class="header-profile">
-            <img class="logo-profile" src="assets/user.png">
-        </div>
+    <a href="profile.php" class="header-profile">
+        <img class="logo-profile"
+             src="assets/user.png"
+             alt="Account Profile">
+    </a>
+</div>
         </div>
     </div>
 
@@ -50,7 +61,9 @@
 <div class="button-container">
     <a href="admin_dashboard.php" class="custom-button">Dashboard</a>
     <a href="room_management.php" class="custom-button">Room Management</a>
-    <a href="room_management.php" class="custom-button">Messages</a>
+    <a href="admin_messages.php" class="custom-button">
+    Messages
+</a>
 </div>
 
 <div class="second-container">

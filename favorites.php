@@ -1,3 +1,10 @@
+<?php
+
+require_once "auth.php";
+
+requireAuth("boarder");
+
+?>
 
 <!DOCTYPE html>
 <html lang="en">

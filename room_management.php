@@ -1,3 +1,11 @@
+<?php
+
+require_once "auth.php";
+
+requireAuth("landlord");
+
+?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>

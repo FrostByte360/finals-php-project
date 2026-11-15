@@ -13,30 +13,60 @@ const boardingHouses = [
     monthlyRent: "₱2,500 - ₱4,000",
     contact: "09123456789",
     owner: "Julian Santos",
+
+    landlordId: "landlord_1",
+    landlordName: "Julian Santos",
+
+    images: [
+      "assets/julian_exterior.jpg",
+      "assets/julian_bedroom.jpg",
+      "assets/julian_kitchen.jpg",
+      "assets/julian_common_area.jpg",
+    ],
   },
 
   {
-    id: 2,
-    name: "Casa de Maria",
-    location: "Zone 2, Talisay City, Negros Occidental",
+    id: 1,
+    name: "Julian's Boarding House",
+    location: "Zone 1, Talisay City, Negros Occidental",
     description:
-      "A peaceful and accessible boarding house located near commercial establishments.",
-    roomTypes: "Solo Rooms",
-    monthlyRent: "₱3,000 - ₱5,000",
-    contact: "09987654321",
-    owner: "Maria Cruz",
+      "A comfortable boarding house suitable for students and working individuals.",
+    roomTypes: "Solo and Shared Rooms",
+    monthlyRent: "₱2,500 - ₱4,000",
+    contact: "09123456789",
+    owner: "Julian Santos",
+
+    landlordId: "landlord_1",
+    landlordName: "Julian Santos",
+
+    images: [
+      "assets/julian_exterior.jpg",
+      "assets/julian_bedroom.jpg",
+      "assets/julian_kitchen.jpg",
+      "assets/julian_common_area.jpg",
+    ],
   },
 
   {
-    id: 3,
-    name: "Greenwood Dormitory",
-    location: "Zone 4, Talisay City, Negros Occidental",
+    id: 1,
+    name: "Julian's Boarding House",
+    location: "Zone 1, Talisay City, Negros Occidental",
     description:
-      "An affordable dormitory offering shared accommodations for students.",
-    roomTypes: "Shared Rooms",
-    monthlyRent: "₱1,800 - ₱2,500",
-    contact: "09111222333",
-    owner: "Pedro Garcia",
+      "A comfortable boarding house suitable for students and working individuals.",
+    roomTypes: "Solo and Shared Rooms",
+    monthlyRent: "₱2,500 - ₱4,000",
+    contact: "09123456789",
+    owner: "Julian Santos",
+
+    landlordId: "landlord_1",
+    landlordName: "Julian Santos",
+
+    images: [
+      "assets/julian_exterior.jpg",
+      "assets/julian_bedroom.jpg",
+      "assets/julian_kitchen.jpg",
+      "assets/julian_common_area.jpg",
+    ],
   },
 ];
 
@@ -227,6 +257,28 @@ function showPropertyInformation(id) {
 
         <h2>${house.name}</h2>
 
+        <!-- PROPERTY PHOTO GALLERY -->
+
+        <div class="property-photo-gallery">
+
+            ${house.images
+              .slice(0, 4)
+              .map(
+                (image) => `
+                <div class="property-photo">
+                    <img
+                        src="${image}"
+                        alt="${house.name} photograph"
+                    >
+                </div>
+            `,
+              )
+              .join("")}
+
+        </div>
+
+        <!-- PROPERTY INFORMATION -->
+
         <div class="modal-details">
 
             <p>
@@ -261,16 +313,29 @@ function showPropertyInformation(id) {
 
         </div>
 
-        <button
-            class="modal-favorite-button"
-            onclick="toggleFavorite(${house.id})"
-        >
-            ${
-              isFavorite(house.id)
-                ? "Remove from Favorites"
-                : "Add to Favorites"
-            }
-        </button>
+        <!-- MESSAGING AND FAVORITES -->
+
+        <div class="modal-actions">
+
+            <button
+                class="inquire-button"
+                onclick="initiatePropertyConversation(${house.id})"
+            >
+                <span>Inquire Now</span>
+            </button>
+
+            <button
+                class="modal-favorite-button"
+                onclick="toggleFavorite(${house.id})"
+            >
+                ${
+                  isFavorite(house.id)
+                    ? "Remove from Favorites"
+                    : "Add to Favorites"
+                }
+            </button>
+
+        </div>
 
     `;
 
@@ -298,6 +363,68 @@ document.addEventListener("keydown", function (event) {
     hideModal();
   }
 });
+
+/* ========================================
+   START PROPERTY INQUIRY CONVERSATION
+======================================== */
+
+function initiatePropertyConversation(propertyId) {
+  const house = boardingHouses.find((property) => property.id === propertyId);
+
+  if (!house) return;
+
+  const currentBoarderId = document.body.dataset.accountId || "boarder_1";
+
+  const currentBoarderName = document.body.dataset.accountName || "Mark";
+
+  // Retrieve existing conversations
+
+  let conversations = JSON.parse(
+    localStorage.getItem("boardingHouseConversations") || "[]",
+  );
+
+  // Check whether this conversation already exists
+
+  let conversation = conversations.find((item) => {
+    return (
+      item.propertyId === house.id &&
+      item.boarderId === currentBoarderId &&
+      item.landlordId === house.landlordId
+    );
+  });
+
+  // Create a new conversation if necessary
+
+  if (!conversation) {
+    conversation = {
+      id: Date.now(),
+
+      propertyId: house.id,
+
+      propertyName: house.name,
+
+      boarderId: currentBoarderId,
+
+      boarderName: currentBoarderName,
+
+      landlordId: house.landlordId,
+
+      landlordName: house.landlordName,
+    };
+
+    conversations.push(conversation);
+
+    localStorage.setItem(
+      "boardingHouseConversations",
+      JSON.stringify(conversations),
+    );
+  }
+
+  // Redirect to the specific conversation
+
+  window.location.href =
+    "user_messages.php?conversationId=" + encodeURIComponent(conversation.id);
+}
 
 /* ========================================
    INITIALIZE PAGE
