@@ -10,7 +10,10 @@ requireAuth("landlord");
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta
+    name="csrf-token"
+    content="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>"
+>
     <title>Admin Messages</title>
 
     <link rel="stylesheet" href="styleUserDashboard.css">
@@ -19,7 +22,10 @@ requireAuth("landlord");
     <script src="messages.js" defer></script>
 </head>
 
-<body data-role="admin" data-account-id="landlord_1">
+<body
+    data-role="admin"
+    data-account-id="<?php echo htmlspecialchars((string) $_SESSION['account_id'], ENT_QUOTES, 'UTF-8'); ?>"
+>
 
     <!-- ======================================== STRICTLY DO NOT TOUCH THE CODE BELOW THIS LINE ======================================== -->
 
@@ -40,10 +46,10 @@ requireAuth("landlord");
         </div>
 
         <div class="logo-container-profile">
-            <div class="header-profile">
-                <img class="logo-profile" src="assets/user.png">
-            </div>
-        </div>
+    <a href="profile.php" class="header-profile" title="View Profile">
+        <img class="logo-profile" src="assets/user.png" alt="Profile">
+    </a>
+</div>
     </div>
 
     <!-- ======================================== STRICTLY DO NOT TOUCH THE CODE ABOVE THIS LINE ======================================== -->

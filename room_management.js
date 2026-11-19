@@ -1,71 +1,9 @@
+// UPDATED JS
 // ========================================
-// SAMPLE ROOM RECORDS
+// ROOM RECORDS
 // ========================================
 
-let rooms = [
-  {
-    id: 1,
-    roomNumber: "101",
-    roomType: "Single",
-    capacity: 1,
-    boarders: 1,
-    rent: 3500,
-  },
-
-  {
-    id: 2,
-    roomNumber: "102",
-    roomType: "Double",
-    capacity: 2,
-    boarders: 0,
-    rent: 5000,
-  },
-
-  {
-    id: 3,
-    roomNumber: "103",
-    roomType: "Single",
-    capacity: 1,
-    boarders: 0,
-    rent: 3500,
-  },
-
-  {
-    id: 4,
-    roomNumber: "104",
-    roomType: "Shared",
-    capacity: 4,
-    boarders: 3,
-    rent: 2500,
-  },
-
-  {
-    id: 5,
-    roomNumber: "105",
-    roomType: "Double",
-    capacity: 2,
-    boarders: 2,
-    rent: 5000,
-  },
-
-  {
-    id: 6,
-    roomNumber: "106",
-    roomType: "Single",
-    capacity: 1,
-    boarders: 0,
-    rent: 3500,
-  },
-
-  {
-    id: 7,
-    roomNumber: "107",
-    roomType: "Shared",
-    capacity: 4,
-    boarders: 1,
-    rent: 2500,
-  },
-];
+let rooms = [];
 
 // ========================================
 // ELEMENT REFERENCES
@@ -97,6 +35,18 @@ const cancelRoomBtn = document.getElementById("cancelRoomBtn");
 
 const deleteRoomBtn = document.getElementById("deleteRoomBtn");
 
+const saveRoomBtn = document.getElementById("saveRoomBtn");
+
+const occupantsSection = document.getElementById("occupantsSection");
+
+const occupantsList = document.getElementById("occupantsList");
+
+const occupantsCount = document.getElementById("occupantsCount");
+
+const availableBoardersSelect = document.getElementById("availableBoarders");
+
+const assignBoarderBtn = document.getElementById("assignBoarderBtn");
+
 // ========================================
 // PAGINATION SETTINGS
 // ========================================
@@ -110,7 +60,9 @@ let currentPage = 1;
 // ========================================
 
 function getRoomStatus(room) {
-  return room.boarders > 0 ? "Occupied" : "Available";
+  return Number(room.boarders) >= Number(room.capacity)
+    ? "Fully Occupied"
+    : "Available";
 }
 
 // ========================================
@@ -132,6 +84,52 @@ function escapeHTML(value) {
 }
 
 // ========================================
+// FETCH ROOM RECORDS FROM DATABASE
+// ========================================
+
+async function loadRooms() {
+  tableBody.innerHTML = "";
+  emptyMessage.hidden = false;
+  emptyMessage.textContent = "Loading room records...";
+
+  try {
+    const response = await fetch("fetch_rooms.php", {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+      },
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Unable to retrieve room records.");
+    }
+
+    rooms = result.rooms.map((room) => ({
+      id: Number(room.id),
+      roomNumber: String(room.roomNumber),
+      roomType: String(room.roomType),
+      capacity: Number(room.capacity),
+      boarders: Number(room.boarders),
+      rent: Number(room.rent),
+    }));
+
+    currentPage = 1;
+
+    displayRooms();
+  } catch (error) {
+    console.error("Room retrieval error:", error);
+
+    tableBody.innerHTML = "";
+    emptyMessage.textContent =
+      "Unable to load room records. Please refresh the page.";
+
+    emptyMessage.hidden = false;
+  }
+}
+
+// ========================================
 // DISPLAY ROOM RECORDS
 // ========================================
 
@@ -148,7 +146,7 @@ function displayRooms() {
 
   // FILTER STATUS
 
-  if (selectedStatus !== "all") {
+  if (selectedStatus !== "") {
     filteredRooms = filteredRooms.filter((room) => {
       return getRoomStatus(room) === selectedStatus;
     });
@@ -175,6 +173,7 @@ function displayRooms() {
   // EMPTY RESULT
 
   if (totalRooms === 0) {
+    emptyMessage.textContent = "No rooms found.";
     emptyMessage.hidden = false;
   } else {
     emptyMessage.hidden = true;
@@ -185,7 +184,7 @@ function displayRooms() {
   displayedRooms.forEach((room) => {
     const status = getRoomStatus(room);
 
-    const statusClass = status.toLowerCase();
+    const statusClass = status === "Fully Occupied" ? "occupied" : "available";
 
     const row = document.createElement("tr");
 
@@ -319,6 +318,8 @@ function openAddModal() {
 
   deleteRoomBtn.hidden = true;
 
+  occupantsSection.hidden = true;
+
   roomModal.hidden = false;
 }
 
@@ -339,15 +340,17 @@ function openEditModal(roomId) {
 
   document.getElementById("roomCapacity").value = room.capacity;
 
-  document.getElementById("roomBoarders").value = room.boarders;
-
   document.getElementById("monthlyRent").value = room.rent;
 
   modalTitle.textContent = "Manage Room";
 
   deleteRoomBtn.hidden = false;
 
+  occupantsSection.hidden = false;
+
   roomModal.hidden = false;
+
+  loadRoomOccupants(room.id);
 }
 
 // ========================================
@@ -360,118 +363,283 @@ function closeModal() {
   roomForm.reset();
 }
 
+async function loadRoomOccupants(roomId) {
+  occupantsList.textContent = "Loading occupants...";
+  occupantsCount.textContent = "Loading...";
+
+  availableBoardersSelect.innerHTML =
+    '<option value="">Loading boarders...</option>';
+
+  assignBoarderBtn.disabled = true;
+
+  try {
+    const response = await fetch(
+      `fetch_room_occupants.php?room_id=${encodeURIComponent(roomId)}`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+        },
+      },
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Unable to retrieve occupants.");
+    }
+
+    // DISPLAY CURRENT OCCUPANTS
+
+    occupantsCount.textContent = result.occupants.length;
+    occupantsList.innerHTML = "";
+
+    if (result.occupants.length === 0) {
+      occupantsList.textContent = "No boarders assigned to this room.";
+    } else {
+      const list = document.createElement("ul");
+
+      result.occupants.forEach((boarder) => {
+        const item = document.createElement("li");
+
+        const name = document.createElement("strong");
+        name.textContent = boarder.fullName;
+
+        const email = document.createElement("small");
+        email.textContent = boarder.email;
+
+        const removeButton = document.createElement("button");
+
+        removeButton.type = "button";
+        removeButton.className = "remove-boarder-btn";
+        removeButton.textContent = "Remove";
+        removeButton.dataset.boarderId = boarder.id;
+
+        item.append(
+          name,
+          document.createElement("br"),
+          email,
+          document.createElement("br"),
+          removeButton,
+        );
+
+        list.appendChild(item);
+      });
+
+      occupantsList.appendChild(list);
+    }
+
+    // DISPLAY AVAILABLE BOARDERS
+
+    availableBoardersSelect.innerHTML = "";
+
+    const defaultOption = document.createElement("option");
+
+    defaultOption.value = "";
+    defaultOption.textContent = "Select a Boarder";
+
+    availableBoardersSelect.appendChild(defaultOption);
+
+    result.availableBoarders.forEach((boarder) => {
+      const option = document.createElement("option");
+
+      option.value = boarder.id;
+      option.textContent = `${boarder.fullName} (${boarder.email})`;
+
+      availableBoardersSelect.appendChild(option);
+    });
+
+    if (result.availableBoarders.length === 0) {
+      defaultOption.textContent = "No available boarders";
+    }
+
+    assignBoarderBtn.disabled = result.availableBoarders.length === 0;
+  } catch (error) {
+    console.error("Occupant retrieval error:", error);
+
+    occupantsList.textContent = error.message;
+    occupantsCount.textContent = "—";
+
+    availableBoardersSelect.innerHTML =
+      '<option value="">Unable to load boarders</option>';
+
+    assignBoarderBtn.disabled = true;
+  }
+}
+
+occupantsList.addEventListener("click", async function (event) {
+  const removeButton = event.target.closest(".remove-boarder-btn");
+
+  if (!removeButton) {
+    return;
+  }
+
+  const roomId = document.getElementById("roomId").value;
+  const boarderId = removeButton.dataset.boarderId;
+
+  if (!roomId || !boarderId) {
+    alert("Unable to identify the room or boarder.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "Are you sure you want to remove this boarder from the room?",
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  const formData = new FormData();
+
+  formData.append("room_id", roomId);
+  formData.append("boarder_id", boarderId);
+
+  formData.append(
+    "csrf_token",
+    roomForm.querySelector('[name="csrf_token"]').value,
+  );
+
+  removeButton.disabled = true;
+  removeButton.textContent = "Removing...";
+
+  try {
+    const response = await fetch("process_remove_boarder.php", {
+      method: "POST",
+      body: formData,
+      headers: {
+        Accept: "application/json",
+      },
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Unable to remove boarder.");
+    }
+
+    alert(result.message);
+
+    // Refresh occupants and room directory.
+    await loadRoomOccupants(roomId);
+    await loadRooms();
+  } catch (error) {
+    console.error("Boarder removal error:", error);
+
+    alert(error.message);
+
+    removeButton.disabled = false;
+    removeButton.textContent = "Remove";
+  }
+});
+
 // ========================================
 // ADD / UPDATE ROOM
 // ========================================
 
-roomForm.addEventListener("submit", function (event) {
+roomForm.addEventListener("submit", async function (event) {
   event.preventDefault();
 
-  const roomId = document.getElementById("roomId").value;
+  const formData = new FormData(roomForm);
 
-  const roomNumber = document.getElementById("roomNumber").value.trim();
+  saveRoomBtn.disabled = true;
+  saveRoomBtn.textContent = "Saving...";
 
-  const roomType = document.getElementById("roomType").value;
+  try {
+    // Determine whether this is a new room or an existing room.
+    // const roomId = document.getElementById("roomId").value.trim();
 
-  const capacity = Number(document.getElementById("roomCapacity").value);
+    // let endpoint = "process_add_room.php";
+    const roomId = document.getElementById("roomId").value.trim();
 
-  const boarders = Number(document.getElementById("roomBoarders").value);
+    let endpoint = "process_add_room.php";
 
-  const rent = Number(document.getElementById("monthlyRent").value);
-
-  // VALIDATION
-
-  if (
-    !roomNumber ||
-    !roomType ||
-    capacity < 1 ||
-    boarders < 0 ||
-    boarders > capacity ||
-    rent < 0
-  ) {
-    alert("Please provide valid room information.");
-
-    return;
-  }
-
-  // CHECK DUPLICATE ROOM NUMBERS
-
-  const duplicateRoom = rooms.some((room) => {
-    return (
-      room.roomNumber.toLowerCase() === roomNumber.toLowerCase() &&
-      String(room.id) !== roomId
-    );
-  });
-
-  if (duplicateRoom) {
-    alert("This room number already exists.");
-
-    return;
-  }
-
-  // UPDATE EXISTING ROOM
-
-  if (roomId) {
-    const roomIndex = rooms.findIndex((room) => {
-      return room.id === Number(roomId);
-    });
-
-    if (roomIndex !== -1) {
-      rooms[roomIndex] = {
-        ...rooms[roomIndex],
-        roomNumber,
-        roomType,
-        capacity,
-        boarders,
-        rent,
-      };
+    if (roomId !== "") {
+      endpoint = "process_update_room.php";
+      formData.set("room_id", roomId);
     }
 
-    alert("Room information updated successfully.");
+    const response = await fetch(endpoint, {
+      method: "POST",
+      body: formData,
+      headers: {
+        Accept: "application/json",
+      },
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Unable to save room.");
+    }
+
+    alert(result.message);
+
+    roomForm.reset();
+
+    roomModal.hidden = true;
+
+    await loadRooms();
+  } catch (error) {
+    console.error("Room saving error:", error);
+
+    alert(error.message);
+  } finally {
+    saveRoomBtn.disabled = false;
+    saveRoomBtn.textContent = "Save Room";
   }
-
-  // ADD NEW ROOM
-  else {
-    const newRoom = {
-      id: Date.now(),
-
-      roomNumber,
-      roomType,
-      capacity,
-      boarders,
-      rent,
-    };
-
-    rooms.push(newRoom);
-
-    alert("New room added successfully.");
-  }
-
-  closeModal();
-
-  currentPage = 1;
-
-  displayRooms();
 });
 
 // ========================================
 // DELETE ROOM
 // ========================================
 
-deleteRoomBtn.addEventListener("click", function () {
-  const roomId = Number(document.getElementById("roomId").value);
+deleteRoomBtn.addEventListener("click", async function () {
+  const roomId = document.getElementById("roomId").value.trim();
+
+  if (!roomId) {
+    alert("Invalid room ID.");
+    return;
+  }
 
   const confirmation = confirm("Are you sure you want to delete this room?");
 
   if (!confirmation) return;
 
-  rooms = rooms.filter((room) => room.id !== roomId);
+  const formData = new FormData();
 
-  alert("Room deleted successfully.");
+  formData.append("room_id", roomId);
 
-  closeModal();
+  // CSRF Protection
+  formData.append(
+    "csrf_token",
+    roomForm.querySelector('[name="csrf_token"]').value,
+  );
 
-  displayRooms();
+  try {
+    const response = await fetch("process_delete_room.php", {
+      method: "POST",
+      body: formData,
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      alert(result.message || "Unable to delete room.");
+      return;
+    }
+
+    alert(result.message);
+
+    closeModal();
+
+    // Retrieve the updated room records from MySQL.
+    await loadRooms();
+  } catch (error) {
+    console.error("Room deletion error:", error);
+
+    alert("Something went wrong while deleting the room.");
+  }
 });
 
 // ========================================
@@ -486,14 +654,66 @@ cancelRoomBtn.addEventListener("click", closeModal);
 
 searchInput.addEventListener("input", () => {
   currentPage = 1;
-
   displayRooms();
 });
 
 statusFilter.addEventListener("change", () => {
   currentPage = 1;
-
   displayRooms();
+});
+
+assignBoarderBtn.addEventListener("click", async function () {
+  const roomId = document.getElementById("roomId").value;
+
+  const boarderId = availableBoardersSelect.value;
+
+  if (!roomId || !boarderId) {
+    alert("Please select a boarder first.");
+    return;
+  }
+
+  const formData = new FormData();
+
+  formData.append("room_id", roomId);
+
+  formData.append("boarder_id", boarderId);
+
+  formData.append(
+    "csrf_token",
+    roomForm.querySelector('[name="csrf_token"]').value,
+  );
+
+  assignBoarderBtn.disabled = true;
+
+  assignBoarderBtn.textContent = "Assigning...";
+
+  try {
+    const response = await fetch("process_assign_boarder.php", {
+      method: "POST",
+      body: formData,
+      headers: {
+        Accept: "application/json",
+      },
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Unable to assign boarder.");
+    }
+
+    alert(result.message);
+
+    await loadRoomOccupants(roomId);
+
+    await loadRooms();
+  } catch (error) {
+    console.error("Boarder assignment error:", error);
+
+    alert(error.message);
+  } finally {
+    assignBoarderBtn.textContent = "Assign Boarder";
+  }
 });
 
 // MANAGE BUTTON EVENT DELEGATION
@@ -520,4 +740,4 @@ roomModal.addEventListener("click", function (event) {
 // INITIALIZE DIRECTORY
 // ========================================
 
-displayRooms();
+loadRooms();

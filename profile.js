@@ -8,28 +8,23 @@ document.addEventListener("DOMContentLoaded", function () {
   const cancelButton = document.getElementById("cancelEditButton");
   const profileActions = document.getElementById("profileActions");
 
-  const editableFields = [...profileForm.querySelectorAll("input")];
-
-  // Include landlord-only editable fields when present.
-  const businessFields = [
-    document.getElementById("businessPermit"),
-    document.getElementById("propertyLocation"),
-  ].filter(Boolean);
-
-  const allEditableFields = [...editableFields, ...businessFields];
+  // Only the four personal information fields are editable here.
+  const editableFields = [
+    ...profileForm.querySelectorAll("input:not([type='hidden'])"),
+  ];
 
   let originalValues = {};
 
   function saveOriginalValues() {
     originalValues = {};
 
-    allEditableFields.forEach((field) => {
+    editableFields.forEach((field) => {
       originalValues[field.id] = field.value;
     });
   }
 
   function setEditMode(enabled) {
-    allEditableFields.forEach((field) => {
+    editableFields.forEach((field) => {
       field.readOnly = !enabled;
     });
 
@@ -37,7 +32,9 @@ document.addEventListener("DOMContentLoaded", function () {
     profileActions.hidden = !enabled;
   }
 
+  // Save the initial values and lock the fields.
   saveOriginalValues();
+  setEditMode(false);
 
   editButton.addEventListener("click", function () {
     saveOriginalValues();
@@ -45,29 +42,15 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   cancelButton.addEventListener("click", function () {
-    allEditableFields.forEach((field) => {
+    editableFields.forEach((field) => {
       field.value = originalValues[field.id];
     });
 
     setEditMode(false);
   });
 
-  profileForm.addEventListener("submit", function (event) {
-    event.preventDefault();
-
-    if (!profileForm.reportValidity()) {
-      return;
-    }
-
-    alert(
-      "Profile information validated!\n\n" +
-        "Database saving has not been connected yet.",
-    );
-
-    // Update the original values for the current page.
-    saveOriginalValues();
-    setEditMode(false);
-  });
+  // Let the browser submit the form to PHP.
+  // Do not prevent the default form submission.
 
   // =========================================
   // PASSWORD UPDATE
@@ -75,37 +58,86 @@ document.addEventListener("DOMContentLoaded", function () {
 
   const passwordForm = document.getElementById("passwordForm");
 
-  passwordForm.addEventListener("submit", function (event) {
-    event.preventDefault();
+  const passwordFeedback = document.getElementById("passwordFeedback");
 
-    const currentPassword = document.getElementById("currentPassword").value;
+  passwordForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
 
     const newPassword = document.getElementById("newPassword").value;
 
     const confirmPassword = document.getElementById("confirmPassword").value;
 
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      alert("Please complete all password fields.");
+    // Clear previous feedback.
+    passwordFeedback.hidden = true;
+    passwordFeedback.textContent = "";
+
+    if (!passwordForm.reportValidity()) {
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      alert("The new passwords do not match.");
+      showPasswordFeedback("The new passwords do not match.", false);
       return;
     }
 
     if (newPassword.length < 8) {
-      alert("Your new password must contain at least 8 characters.");
+      showPasswordFeedback(
+        "Your new password must contain at least 8 characters.",
+        false,
+      );
       return;
     }
 
-    alert(
-      "Password fields validated!\n\n" +
-        "Actual password verification and updating will be handled by PHP.",
+    const submitButton = passwordForm.querySelector("button[type='submit']");
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Updating...";
+
+    try {
+      const formData = new FormData(passwordForm);
+
+      const response = await fetch(passwordForm.action, {
+        method: "POST",
+        body: formData,
+        headers: {
+          Accept: "application/json",
+        },
+      });
+
+      const result = await response.json();
+
+      showPasswordFeedback(
+        result.message || "An unexpected error occurred.",
+        result.success,
+      );
+
+      if (result.success) {
+        passwordForm.reset();
+      }
+    } catch (error) {
+      console.error("Password update error:", error);
+
+      showPasswordFeedback(
+        "Unable to communicate with the server. Please try again.",
+        false,
+      );
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = "Update Password";
+    }
+  });
+
+  function showPasswordFeedback(message, success) {
+    passwordFeedback.textContent = message;
+
+    passwordFeedback.classList.remove("feedback-success", "feedback-error");
+
+    passwordFeedback.classList.add(
+      success ? "feedback-success" : "feedback-error",
     );
 
-    passwordForm.reset();
-  });
+    passwordFeedback.hidden = false;
+  }
 
   // =========================================
   // DELETE ACCOUNT MODAL
@@ -121,15 +153,41 @@ document.addEventListener("DOMContentLoaded", function () {
 
   const confirmDelete = document.getElementById("confirmDelete");
 
+  const deletePassword = document.getElementById("deletePassword");
+
+  const deleteFeedback = document.getElementById("deleteFeedback");
+
+  const deleteCsrfToken = document.getElementById("deleteCsrfToken");
+
+  function showDeleteFeedback(message, success) {
+    deleteFeedback.textContent = message;
+
+    deleteFeedback.classList.remove("feedback-success", "feedback-error");
+
+    deleteFeedback.classList.add(
+      success ? "feedback-success" : "feedback-error",
+    );
+
+    deleteFeedback.hidden = false;
+  }
+
   function hideDeleteModal() {
     deleteModal.hidden = true;
+
+    deletePassword.value = "";
+
+    deleteFeedback.hidden = true;
+
+    deleteFeedback.textContent = "";
   }
 
   openDeleteModal.addEventListener("click", function () {
     deleteModal.hidden = false;
+    deletePassword.focus();
   });
 
   closeDeleteModal.addEventListener("click", hideDeleteModal);
+
   cancelDelete.addEventListener("click", hideDeleteModal);
 
   deleteModal.addEventListener("click", function (event) {
@@ -138,12 +196,58 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
-  confirmDelete.addEventListener("click", function () {
-    alert(
-      "This is currently a front-end prototype.\n\n" +
-        "Account deletion has not been connected to the database.",
-    );
+  confirmDelete.addEventListener("click", async function () {
+    const password = deletePassword.value;
 
-    hideDeleteModal();
+    if (!password) {
+      showDeleteFeedback("Please enter your current password.", false);
+      return;
+    }
+
+    const originalButtonText = confirmDelete.textContent;
+
+    confirmDelete.disabled = true;
+    confirmDelete.textContent = "Deleting...";
+
+    try {
+      const formData = new FormData();
+
+      formData.append("password", password);
+      formData.append("csrf_token", deleteCsrfToken.value);
+
+      const response = await fetch("process_delete_account.php", {
+        method: "POST",
+        body: formData,
+        headers: {
+          Accept: "application/json",
+        },
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        showDeleteFeedback(result.message, true);
+
+        // Return to the login page after successful deletion.
+        window.location.assign("index.php");
+
+        return;
+      }
+
+      showDeleteFeedback(
+        result.message || "Unable to delete your account.",
+        false,
+      );
+    } catch (error) {
+      console.error("Account deletion error:", error);
+
+      showDeleteFeedback(
+        "Unable to communicate with the server. Please try again.",
+        false,
+      );
+    } finally {
+      confirmDelete.disabled = false;
+      confirmDelete.textContent = originalButtonText;
+    }
   });
 });

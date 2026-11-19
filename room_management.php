@@ -18,8 +18,6 @@ requireAuth("landlord");
     <link rel="stylesheet" href="styleRoomManagement.css">
 
     <script src="room_management.js" defer></script>
-    <script src="roomData.js" defer></script>
-    <script src="roomManagement.js" defer></script>
 </head>
 <body>
 
@@ -44,10 +42,10 @@ requireAuth("landlord");
     </div>
 
     <div class="logo-container-profile">
-        <div class="header-profile">
-            <img class="logo-profile" src="assets/user.png">
-        </div>
-    </div>
+    <a href="profile.php" class="header-profile" title="View Profile">
+        <img class="logo-profile" src="assets/user.png" alt="Profile">
+    </a>
+</div>
 </div>
 
 <!-- ========================================
@@ -111,9 +109,9 @@ requireAuth("landlord");
         <div class="filter-container">
 
             <select id="statusFilter">
-                <option value="all">All Status</option>
-                <option value="Available">Available</option>
-                <option value="Occupied">Occupied</option>
+                <option value="">All Statuses</option>
+<option value="Available">Available</option>
+<option value="Fully Occupied">Fully Occupied</option>
             </select>
 
         </div>
@@ -183,101 +181,137 @@ requireAuth("landlord");
         </div>
 
 
-        <form id="roomForm">
+        
+<form id="roomForm">
 
-            <input type="hidden" id="roomId">
+    <!-- Room ID -->
+    <input type="hidden" id="roomId" name="room_id">
 
-            <div class="modal-form-group">
+    <!-- CSRF Protection -->
+    <input
+        type="hidden"
+        name="csrf_token"
+        value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>"
+    >
 
-                <label for="roomNumber">Room Number</label>
+    <div class="modal-form-group">
 
-                <input
-                    type="text"
-                    id="roomNumber"
-                    placeholder="Example: 101"
-                    required
-                >
+        <label for="roomNumber">Room Number</label>
 
-            </div>
+        <input
+            type="text"
+            id="roomNumber"
+            name="room_number"
+            placeholder="Example: 101"
+            maxlength="50"
+            required
+        >
 
+    </div>
 
-            <div class="modal-form-group">
+    <div class="modal-form-group">
 
-                <label for="roomType">Room Type</label>
+        <label for="roomType">Room Type</label>
 
-                <select id="roomType" required>
-                    <option value="">Select Room Type</option>
-                    <option value="Single">Single</option>
-                    <option value="Double">Double</option>
-                    <option value="Shared">Shared</option>
-                </select>
+        <select id="roomType" name="room_type" required>
+            <option value="">Select Room Type</option>
+            <option value="Single">Single</option>
+            <option value="Double">Double</option>
+            <option value="Shared">Shared</option>
+        </select>
 
-            </div>
+    </div>
 
+    <div class="modal-form-group">
 
-            <div class="modal-form-group">
+        <label for="roomCapacity">Maximum Capacity</label>
 
-                <label for="roomCapacity">Maximum Capacity</label>
+        <input
+            type="number"
+            id="roomCapacity"
+            name="max_capacity"
+            min="1"
+            placeholder="Enter room capacity"
+            required
+        >
 
-                <input
-                    type="number"
-                    id="roomCapacity"
-                    min="1"
-                    placeholder="Enter room capacity"
-                    required
-                >
+    </div>
 
-            </div>
+    <div class="modal-form-group">
 
+        <label for="monthlyRent">Monthly Rent (₱)</label>
 
-            <div class="modal-form-group">
+        <input
+            type="number"
+            id="monthlyRent"
+            name="monthly_rent"
+            min="0"
+            step="0.01"
+            placeholder="Enter monthly rent"
+            required
+        >
 
-                <label for="roomBoarders">Current Boarders</label>
-
-                <input
-                    type="number"
-                    id="roomBoarders"
-                    min="0"
-                    value="0"
-                    required
-                >
-
-            </div>
-
-
-            <div class="modal-form-group">
-
-                <label for="monthlyRent">Monthly Rent (₱)</label>
-
-                <input
-                    type="number"
-                    id="monthlyRent"
-                    min="0"
-                    step="0.01"
-                    placeholder="Enter monthly rent"
-                    required
-                >
-
-            </div>
+    </div>
 
 
-            <div class="modal-actions">
+<!-- CURRENT OCCUPANTS -->
+<div id="occupantsSection" class="occupants-section" hidden>
 
-                <button type="button" id="cancelRoomBtn">
-                    Cancel
-                </button>
+    <div class="section-heading">
+        <h3>Current Occupants</h3>
+        <p>Manage the boarders currently assigned to this room.</p>
+    </div>
 
-                <button type="submit" id="saveRoomBtn">
-                    Save Room
-                </button>
+    <p>
+        Current Occupancy:
+        <strong id="occupantsCount">0</strong>
+    </p>
 
-                <button type="button" id="deleteRoomBtn" hidden>
-                    Delete Room
-                </button>
+    <div id="occupantsList">
+        <p>Loading occupants...</p>
+    </div>
 
-            </div>
+    <div class="modal-form-group">
 
-        </form>
+        <label for="availableBoarders">
+            Assign Registered Boarder
+        </label>
+
+        <select id="availableBoarders">
+            <option value="">Select a Boarder</option>
+        </select>
+
+    </div>
+
+    <button
+        type="button"
+        id="assignBoarderBtn"
+        disabled
+    >
+        Assign Boarder
+    </button>
+
+</div>
+
+
+    <div class="modal-actions">
+
+        <button type="button" id="cancelRoomBtn">
+            Cancel
+        </button>
+
+        <button type="submit" id="saveRoomBtn">
+            Save Room
+        </button>
+
+        <button type="button" id="deleteRoomBtn" hidden>
+            Delete Room
+        </button>
+
+    </div>
+
+</form>
+
 
     </div>
 

@@ -1,27 +1,34 @@
-// dashboardStatistics.js
+// ========================================
+// DASHBOARD STATISTICS
+// ========================================
 
-function updateDashboardStatistics() {
-  const statistics = getRoomStatistics();
+async function updateDashboardStatistics() {
+  try {
+    const response = await fetch("fetch_dashboard_statistics.php");
 
-  document.getElementById("totalBoarders").textContent =
-    statistics.totalBoarders;
+    const result = await response.json();
 
-  document.getElementById("occupiedRooms").textContent =
-    statistics.occupiedRooms;
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Unable to retrieve statistics.");
+    }
 
-  document.getElementById("availableRooms").textContent =
-    statistics.availableRooms;
+    const statistics = result.statistics;
 
-  document.getElementById("occupancyRate").textContent =
-    statistics.occupancyRate + "%";
+    document.getElementById("totalBoarders").textContent =
+      statistics.totalBoarders;
+
+    document.getElementById("occupiedRooms").textContent =
+      statistics.occupiedRooms;
+
+    document.getElementById("availableRooms").textContent =
+      statistics.availableRooms;
+
+    document.getElementById("occupancyRate").textContent =
+      statistics.occupancyRate + "%";
+  } catch (error) {
+    console.error("Dashboard statistics error:", error);
+  }
 }
 
-// Display statistics when the page loads
+// Display statistics when the page loads.
 updateDashboardStatistics();
-
-// Automatically refresh if another page or tab modifies the room data
-window.addEventListener("storage", function (event) {
-  if (event.key === "boardingHouseRooms") {
-    updateDashboardStatistics();
-  }
-});

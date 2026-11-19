@@ -1,9 +1,30 @@
 <?php
-session_start();
 
+session_start();
+header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+header("Pragma: no-cache");
+header("Expires: 0");
+
+// Redirect authenticated users away from the login page.
+if (isset($_SESSION["account_id"])) {
+
+    if ($_SESSION["account_type"] === "boarder") {
+        header("Location: user_dashboard.php");
+        exit();
+    }
+
+    if ($_SESSION["account_type"] === "landlord") {
+        header("Location: admin_dashboard.php");
+        exit();
+    }
+
+}
+
+// Retrieve login error message.
 $loginError = $_SESSION["login_error"] ?? "";
 
 unset($_SESSION["login_error"]);
+
 ?>
 
 <!DOCTYPE html>
@@ -74,5 +95,7 @@ unset($_SESSION["login_error"]);
         </div>
     </div>
     </div>
+
+    <script src="auth.js"></script>
 </body>
 </html>

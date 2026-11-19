@@ -1,16 +1,79 @@
+
 <?php
 
 require_once "auth.php";
+require_once "db.php";
 
+// Verify the logged-in account.
 requireAuth();
 
+// Identify the account using its session ID.
+$accountId = $_SESSION["account_id"];
 $accountRole = $_SESSION["account_type"];
 
 $isLandlord = ($accountRole === "landlord");
-
 $pageTitle = $isLandlord ? "Landlord Profile" : "Boarder Profile";
 
+try {
+
+    // Retrieve personal information from the database.
+    $sql = "SELECT
+                full_name,
+                birthdate,
+                contact_number,
+                email
+            FROM accounts
+            WHERE account_id = :account_id
+            LIMIT 1";
+
+    $stmt = $pdo->prepare($sql);
+
+    $stmt->execute([
+        ":account_id" => $accountId
+    ]);
+
+    $account = $stmt->fetch();
+
+    // Ensure the account actually exists.
+    if (!$account) {
+        http_response_code(404);
+        exit("Account record not found.");
+    }
+
+    // Retrieve landlord property information.
+    $property = null;
+
+    if ($isLandlord) {
+
+        $propertySql = "SELECT
+                            mayor_permit,
+                            business_permit,
+                            property_location
+                        FROM properties
+                        WHERE landlord_id = :landlord_id
+                        LIMIT 1";
+
+        $propertyStmt = $pdo->prepare($propertySql);
+
+        $propertyStmt->execute([
+            ":landlord_id" => $accountId
+        ]);
+
+        $property = $propertyStmt->fetch();
+    }
+
+} catch (PDOException $e) {
+
+    error_log("Profile retrieval error: " . $e->getMessage());
+
+    http_response_code(500);
+    exit("Unable to retrieve profile information. Please try again later.");
+
+}
+
 ?>
+
+
 
 <!DOCTYPE html>
 <html lang="en">
@@ -78,32 +141,38 @@ $pageTitle = $isLandlord ? "Landlord Profile" : "Boarder Profile";
                 </button>
             </div>
 
-            <form id="profileForm">
+            <form id="profileForm" action="process_update_profile.php" method="POST">
+    <input type="hidden" name="csrf_token"
+           value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>">
 
                 <div class="profile-grid">
 
                     <div class="profile-field">
                         <label for="fullName">Full Name</label>
                         <input type="text" id="fullName" name="full_name"
-                               value="Sample Account Name" readonly>
+                               value="<?php echo htmlspecialchars($account['full_name'], ENT_QUOTES, 'UTF-8'); ?>"
+                               readonly required maxlength="150">
                     </div>
 
                     <div class="profile-field">
                         <label for="birthdate">Birthdate</label>
                         <input type="date" id="birthdate" name="birthdate"
-                               value="2000-01-01" readonly>
+                               value="<?php echo htmlspecialchars($account['birthdate'], ENT_QUOTES, 'UTF-8'); ?>"
+                               readonly required maxlength="150">
                     </div>
 
                     <div class="profile-field">
                         <label for="contactNumber">Contact Number</label>
                         <input type="tel" id="contactNumber" name="contact_number"
-                               value="09XXXXXXXXX" readonly>
+                               value="<?php echo htmlspecialchars($account['contact_number'], ENT_QUOTES, 'UTF-8'); ?>"
+                               readonly required maxlength="150">
                     </div>
 
                     <div class="profile-field">
                         <label for="emailAddress">Email Address</label>
                         <input type="email" id="emailAddress" name="email"
-                               value="sample@email.com" readonly>
+                               value="<?php echo htmlspecialchars($account['email'], ENT_QUOTES, 'UTF-8'); ?>"
+                               readonly required maxlength="150">
                     </div>
 
                 </div>
@@ -133,29 +202,46 @@ $pageTitle = $isLandlord ? "Landlord Profile" : "Boarder Profile";
                     <p>Information associated with your registered boarding house.</p>
                 </div>
             </div>
+            
+<div class="profile-grid">
 
-            <div class="profile-grid">
+    <div class="profile-field">
+        <label for="mayorPermit">Mayor's Permit Number</label>
 
-                <div class="profile-field">
-                    <label for="mayorPermit">Mayor's Permit Number</label>
-                    <input type="text" id="mayorPermit"
-                           value="MAYOR-PERMIT-0001" readonly>
-                    <small>This information cannot be changed here.</small>
-                </div>
+        <input
+            type="text"
+            id="mayorPermit"
+            value="<?php echo htmlspecialchars($property['mayor_permit'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+            readonly
+        >
 
-                <div class="profile-field">
-                    <label for="businessPermit">Business Permit Number</label>
-                    <input type="text" id="businessPermit"
-                           value="BUSINESS-PERMIT-0001" readonly>
-                </div>
+        <small>This information cannot be changed here.</small>
+    </div>
 
-                <div class="profile-field full-width">
-                    <label for="propertyLocation">Location of Property</label>
-                    <input type="text" id="propertyLocation"
-                           value="Sample Property Address" readonly>
-                </div>
+    <div class="profile-field">
+        <label for="businessPermit">Business Permit Number</label>
 
-            </div>
+        <input
+            type="text"
+            id="businessPermit"
+            value="<?php echo htmlspecialchars($property['business_permit'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+            readonly
+        >
+    </div>
+
+    <div class="profile-field full-width">
+        <label for="propertyLocation">Location of Property</label>
+
+        <input
+            type="text"
+            id="propertyLocation"
+            value="<?php echo htmlspecialchars($property['property_location'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+            readonly
+        >
+    </div>
+
+</div>
+
 
         </section>
 
@@ -172,29 +258,43 @@ $pageTitle = $isLandlord ? "Landlord Profile" : "Boarder Profile";
                 </div>
             </div>
 
-            <form id="passwordForm">
+            <form id="passwordForm"
+      action="process_update_password.php"
+      method="POST">
+
+    <input type="hidden" name="csrf_token"
+           value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>">
 
                 <div class="profile-grid">
+                    <div id="passwordFeedback"
+     class="form-feedback"
+     role="status"
+     aria-live="polite"
+     hidden>
+</div>
 
                     <div class="profile-field full-width">
                         <label for="currentPassword">Current Password</label>
                         <input type="password" id="currentPassword"
                                name="current_password"
-                               placeholder="Enter your current password">
+                               placeholder="Enter your current password"
+                               minlength="8" required>
                     </div>
 
                     <div class="profile-field">
                         <label for="newPassword">New Password</label>
                         <input type="password" id="newPassword"
                                name="new_password"
-                               placeholder="Enter your new password">
+                               placeholder="Enter your new password"
+                               minlength="8" required>
                     </div>
 
                     <div class="profile-field">
                         <label for="confirmPassword">Confirm New Password</label>
                         <input type="password" id="confirmPassword"
                                name="confirm_password"
-                               placeholder="Confirm your new password">
+                               placeholder="Confirm your new password"
+                               minlength="8" required>
                     </div>
 
                 </div>
@@ -263,36 +363,67 @@ $pageTitle = $isLandlord ? "Landlord Profile" : "Boarder Profile";
     </main>
 
 
-    <!-- Delete Confirmation Modal -->
-    <div class="modal-overlay" id="deleteModal" hidden>
+    
+<!-- Delete Confirmation Modal -->
+<div class="modal-overlay" id="deleteModal" hidden>
 
-        <div class="delete-modal">
+    <div class="delete-modal">
+        <input
+    type="hidden"
+    id="deleteCsrfToken"
+    value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>"
+>
 
-            <button type="button" class="modal-close" id="closeDeleteModal">
-                &times;
+        <button type="button" class="modal-close" id="closeDeleteModal">
+            &times;
+        </button>
+
+        <h3>Delete Your Account?</h3>
+
+        <p>
+            Are you sure you want to proceed? This action is permanent.
+            Your account and its associated information will be deleted.
+        </p>
+
+        <div class="profile-field">
+            <label for="deletePassword">Current Password</label>
+
+            <input
+                type="password"
+                id="deletePassword"
+                placeholder="Enter your current password"
+                autocomplete="current-password"
+                required
+            >
+        </div>
+
+        <div id="deleteFeedback"
+             class="form-feedback"
+             role="alert"
+             aria-live="assertive"
+             hidden>
+        </div>
+
+        <div class="modal-actions">
+
+            <button type="button"
+                    class="cancel-button"
+                    id="cancelDelete">
+                Cancel
             </button>
 
-            <h3>Delete Your Account?</h3>
-
-            <p>
-                Are you sure you want to proceed? Account deletion may affect
-                information associated with your boarding house, messages,
-                and other records.
-            </p>
-
-            <div class="modal-actions">
-                <button type="button" class="cancel-button" id="cancelDelete">
-                    Cancel
-                </button>
-
-                <button type="button" class="delete-button" id="confirmDelete">
-                    Confirm Deletion
-                </button>
-            </div>
+            <button type="button"
+                    class="delete-button"
+                    id="confirmDelete">
+                Confirm Deletion
+            </button>
 
         </div>
 
     </div>
+
+</div>
+
 
     <script src="profile.js"></script>
 

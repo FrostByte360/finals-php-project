@@ -1,105 +1,127 @@
-/* ========================================
-   SAMPLE BOARDING HOUSE DATA
-======================================== */
-
-const boardingHouses = [
-  {
-    id: 1,
-    name: "Julian's Boarding House",
-    location: "Zone 1, Talisay City, Negros Occidental",
-    description:
-      "A comfortable boarding house suitable for students and working individuals.",
-    roomTypes: "Solo and Shared Rooms",
-    monthlyRent: "₱2,500 - ₱4,000",
-    contact: "09123456789",
-    owner: "Julian Santos",
-
-    landlordId: "landlord_1",
-    landlordName: "Julian Santos",
-
-    images: [
-      "assets/julian_exterior.jpg",
-      "assets/julian_bedroom.jpg",
-      "assets/julian_kitchen.jpg",
-      "assets/julian_common_area.jpg",
-    ],
-  },
-
-  {
-    id: 1,
-    name: "Julian's Boarding House",
-    location: "Zone 1, Talisay City, Negros Occidental",
-    description:
-      "A comfortable boarding house suitable for students and working individuals.",
-    roomTypes: "Solo and Shared Rooms",
-    monthlyRent: "₱2,500 - ₱4,000",
-    contact: "09123456789",
-    owner: "Julian Santos",
-
-    landlordId: "landlord_1",
-    landlordName: "Julian Santos",
-
-    images: [
-      "assets/julian_exterior.jpg",
-      "assets/julian_bedroom.jpg",
-      "assets/julian_kitchen.jpg",
-      "assets/julian_common_area.jpg",
-    ],
-  },
-
-  {
-    id: 1,
-    name: "Julian's Boarding House",
-    location: "Zone 1, Talisay City, Negros Occidental",
-    description:
-      "A comfortable boarding house suitable for students and working individuals.",
-    roomTypes: "Solo and Shared Rooms",
-    monthlyRent: "₱2,500 - ₱4,000",
-    contact: "09123456789",
-    owner: "Julian Santos",
-
-    landlordId: "landlord_1",
-    landlordName: "Julian Santos",
-
-    images: [
-      "assets/julian_exterior.jpg",
-      "assets/julian_bedroom.jpg",
-      "assets/julian_kitchen.jpg",
-      "assets/julian_common_area.jpg",
-    ],
-  },
-];
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
 
 /* ========================================
-   FAVORITES STORAGE
+   BOARDING HOUSE DATA
 ======================================== */
 
-const FAVORITES_KEY = "favoriteBoardingHouses";
+let boardingHouses = [];
 
-function getFavorites() {
-  return JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]");
+async function loadBoardingHouses() {
+  try {
+    const response = await fetch("fetch_boarding_houses.php");
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to retrieve boarding houses.");
+    }
+
+    boardingHouses = data.boardingHouses.map((house) => {
+      const minimumRent = house.minimumRent;
+      const maximumRent = house.maximumRent;
+
+      let monthlyRent = "No rooms available yet";
+
+      if (minimumRent !== null && maximumRent !== null) {
+        monthlyRent =
+          minimumRent === maximumRent
+            ? `₱${minimumRent.toLocaleString("en-PH")}`
+            : `₱${minimumRent.toLocaleString("en-PH")} - ₱${maximumRent.toLocaleString("en-PH")}`;
+      }
+
+      return {
+        ...house,
+
+        description: house.description || "No property description provided.",
+
+        roomTypes: house.roomTypes || "No rooms registered yet.",
+
+        monthlyRent,
+
+        images: [],
+      };
+    });
+
+    displayBoardingHouses();
+  } catch (error) {
+    console.error("Boarding house loading error:", error);
+
+    container.innerHTML = `
+            <div class="empty-message">
+                <h3>Unable to Load Boarding Houses</h3>
+                <p>Please refresh the page and try again.</p>
+            </div>
+        `;
+  }
 }
 
-function saveFavorites(favorites) {
-  localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+/* ========================================
+   DATABASE FAVORITES
+======================================== */
+
+let favorites = [];
+
+async function loadFavorites() {
+  try {
+    const response = await fetch("fetch_favorites.php");
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to retrieve favorites.");
+    }
+
+    favorites = data.favorites;
+  } catch (error) {
+    console.error("Favorites loading error:", error);
+
+    throw error;
+  }
+}
+
+function getFavorites() {
+  return favorites;
 }
 
 function isFavorite(id) {
-  return getFavorites().includes(id);
+  return favorites.includes(Number(id));
 }
 
-function toggleFavorite(id) {
-  let favorites = getFavorites();
+async function toggleFavorite(id) {
+  try {
+    const formData = new FormData();
 
-  if (favorites.includes(id)) {
-    favorites = favorites.filter((favoriteID) => favoriteID !== id);
-  } else {
-    favorites.push(id);
+    formData.append("property_id", id);
+    formData.append("csrf_token", csrfToken);
+
+    const response = await fetch("process_toggle_favorite.php", {
+      method: "POST",
+      body: formData,
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to update favorites.");
+    }
+
+    if (data.isFavorite) {
+      favorites.push(Number(id));
+    } else {
+      favorites = favorites.filter((favoriteID) => favoriteID !== Number(id));
+    }
+
+    displayBoardingHouses();
+
+    // Refresh the modal's favorite button if it is open.
+    if (modal.style.display === "flex") {
+      showPropertyInformation(Number(id));
+    }
+  } catch (error) {
+    console.error("Favorite update error:", error);
+
+    alert("Unable to update your favorites. Please try again.");
   }
-
-  saveFavorites(favorites);
-
-  displayBoardingHouses();
 }
 
 /* ========================================
@@ -368,66 +390,56 @@ document.addEventListener("keydown", function (event) {
    START PROPERTY INQUIRY CONVERSATION
 ======================================== */
 
-function initiatePropertyConversation(propertyId) {
-  const house = boardingHouses.find((property) => property.id === propertyId);
+async function initiatePropertyConversation(propertyId) {
+  try {
+    const formData = new FormData();
 
-  if (!house) return;
+    formData.append("property_id", propertyId);
+    formData.append("csrf_token", csrfToken);
 
-  const currentBoarderId = document.body.dataset.accountId || "boarder_1";
+    const response = await fetch("process_start_conversation.php", {
+      method: "POST",
+      body: formData,
+    });
 
-  const currentBoarderName = document.body.dataset.accountName || "Mark";
+    const data = await response.json();
 
-  // Retrieve existing conversations
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to start the conversation.");
+    }
 
-  let conversations = JSON.parse(
-    localStorage.getItem("boardingHouseConversations") || "[]",
-  );
+    // Open the conversation using its actual database ID.
+    window.location.href =
+      "user_messages.php?conversationId=" +
+      encodeURIComponent(data.conversationId);
+  } catch (error) {
+    console.error("Start conversation error:", error);
 
-  // Check whether this conversation already exists
-
-  let conversation = conversations.find((item) => {
-    return (
-      item.propertyId === house.id &&
-      item.boarderId === currentBoarderId &&
-      item.landlordId === house.landlordId
-    );
-  });
-
-  // Create a new conversation if necessary
-
-  if (!conversation) {
-    conversation = {
-      id: Date.now(),
-
-      propertyId: house.id,
-
-      propertyName: house.name,
-
-      boarderId: currentBoarderId,
-
-      boarderName: currentBoarderName,
-
-      landlordId: house.landlordId,
-
-      landlordName: house.landlordName,
-    };
-
-    conversations.push(conversation);
-
-    localStorage.setItem(
-      "boardingHouseConversations",
-      JSON.stringify(conversations),
-    );
+    alert(error.message || "Something went wrong. Please try again.");
   }
-
-  // Redirect to the specific conversation
-
-  window.location.href =
-    "user_messages.php?conversationId=" + encodeURIComponent(conversation.id);
 }
 
 /* ========================================
    INITIALIZE PAGE
 ======================================== */
 
-displayBoardingHouses();
+async function initializeDashboard() {
+  try {
+    await loadBoardingHouses();
+
+    await loadFavorites();
+
+    displayBoardingHouses();
+  } catch (error) {
+    console.error("Dashboard initialization error:", error);
+
+    container.innerHTML = `
+      <div class="empty-message">
+        <h3>Unable to Load Dashboard</h3>
+        <p>Please refresh the page and try again.</p>
+      </div>
+    `;
+  }
+}
+
+initializeDashboard();

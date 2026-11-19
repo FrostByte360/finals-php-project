@@ -341,3 +341,33 @@
     align-items: flex-end;
   }
 }
+
+/* ========================================
+   REMOVE BOARDER BUTTON
+======================================== */
+
+.remove-boarder-btn {
+  margin-top: 8px;
+  padding: 6px 12px;
+
+  border: none;
+  border-radius: 6px;
+
+  background-color: #d9534f;
+  color: white;
+
+  font-size: 12px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.remove-boarder-btn:hover {
+  background-color: #b93c38;
+}
+
+.remove-boarder-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

@@ -1,10 +1,50 @@
+
 <?php
 
 require_once "auth.php";
+require_once "db.php";
 
 requireAuth("landlord");
 
+$landlordId = $_SESSION["account_id"];
+
+try {
+
+    $stmt = $pdo->prepare("
+        SELECT
+            a.full_name,
+            a.contact_number,
+            a.email,
+            p.property_name,
+            p.property_location,
+            p.property_description
+        FROM accounts a
+        LEFT JOIN properties p
+            ON a.account_id = p.landlord_id
+        WHERE a.account_id = :landlord_id
+        LIMIT 1
+    ");
+
+    $stmt->execute([
+        ":landlord_id" => $landlordId
+    ]);
+
+    $propertyInfo = $stmt->fetch();
+
+    if (!$propertyInfo) {
+        exit("Unable to retrieve your account information.");
+    }
+
+} catch (PDOException $e) {
+
+    error_log("Dashboard property retrieval error: " . $e->getMessage());
+
+    exit("Unable to retrieve your dashboard information. Please try again later.");
+
+}
+
 ?>
+
 
 <!DOCTYPE html>
 <html lang="en">
@@ -13,7 +53,7 @@ requireAuth("landlord");
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Document</title>
     <link rel="stylesheet" href="styleDashboard.css">
-    <script src="roomData.js" defer></script>
+    <!-- <script src="roomData.js" defer></script> -->
     <script src="dashboardStatistics.js" defer></script>
 </head>
 <body>
@@ -52,7 +92,9 @@ requireAuth("landlord");
 <div class="first-container">
     <div class="random-rectangle"></div>
     <div class="first-container-text">
-        <h1>Welcome, User!</h1>
+        <h1>
+    Welcome, <?= htmlspecialchars($propertyInfo["full_name"], ENT_QUOTES, "UTF-8") ?>!
+</h1>
         <br>
         <p>Here's an overview of your boarding house.</p>
     </div>
@@ -71,20 +113,39 @@ requireAuth("landlord");
         <div class="property-image-container"></div>
         <div class="text-container">
             <p>Property Details</p>
-            <p id="nameBH">Name of Boarding House</p>
+            <p id="nameBH">
+    <?= htmlspecialchars($propertyInfo["property_name"] ?? "", ENT_QUOTES, "UTF-8") ?>
+</p>
 
             <div class="text-container-inner">
                 <img src="assets/locationpin.png">
-                <p>Talisay City, Negros Occidental</p>
+                <p>
+    <?= htmlspecialchars($propertyInfo["property_location"] ?? "", ENT_QUOTES, "UTF-8") ?>
+</p>
             </div>
             <div class="text-container-inner">
-                <img src="assets/phone.png">
-                <p>Phone Number of Boarding House</p>
-            </div>
+    <img src="assets/phone.png">
+    <p>
+        <?= htmlspecialchars($propertyInfo["contact_number"] ?? "", ENT_QUOTES, "UTF-8") ?>
+    </p>
+</div>
+
+<div class="text-container-inner">
+    <p>
+        Email:
+        <?= htmlspecialchars($propertyInfo["email"] ?? "", ENT_QUOTES, "UTF-8") ?>
+    </p>
+</div>
             <div><hr></div>
             <div class="text-container-inner">
-                <p>Description of Boarding House</p>
-            </div>
+    <p>
+        <?= nl2br(htmlspecialchars(
+            $propertyInfo["property_description"] ?? "",
+            ENT_QUOTES,
+            "UTF-8"
+        )) ?>
+    </p>
+</div>
         </div>
     </div>
 
@@ -117,7 +178,9 @@ requireAuth("landlord");
             </div>
             <div class="gmap-text">
                 <p id="nameBH">Property Location</p>
-                <p>Talisay City, Negros Occidental</p>
+                <p>
+    <?= htmlspecialchars($propertyInfo["property_location"] ?? "", ENT_QUOTES, "UTF-8") ?>
+</p>
                 <div class="hr"><hr></div>
                 <a href="https://maps.app.goo.gl/FYtnm5KcKZofEpT67" target="_blank">Open in Google Maps</a>
             </div>

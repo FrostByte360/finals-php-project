@@ -10,7 +10,8 @@ requireAuth("boarder");
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta <meta name="csrf-token"
+    content="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>">>
     <title>My Favorites</title>
 
     <link rel="stylesheet" href="styleUserDashboard.css">
@@ -36,9 +37,11 @@ requireAuth("boarder");
         </div>
 
         <div class="logo-container-profile">
-            <div class="header-profile">
-                <img class="logo-profile" src="assets/user.png">
-            </div>
+            <a href="profile.php" class="header-profile">
+        <img class="logo-profile"
+             src="assets/user.png"
+             alt="Account Profile">
+    </a>
         </div>
     </div>
 
@@ -63,9 +66,9 @@ requireAuth("boarder");
             Favorites
         </a>
 
-        <a href="#" class="custom-button">
-            Messages
-        </a>
+        <a href="user_messages.php" class="custom-button">
+    Messages
+</a>
     </div>
 
     <!-- FAVORITES DIRECTORY -->

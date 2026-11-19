@@ -1,127 +1,12 @@
 /* ========================================
-   MESSAGING SYSTEM - SAMPLE DATA
-======================================== */
-
-const CONVERSATIONS_KEY = "boardingHouseConversations";
-const MESSAGES_KEY = "boardingHouseMessages";
-
-const sampleConversations = [
-  {
-    id: 1,
-    propertyId: 1,
-    propertyName: "Julian's Boarding House",
-
-    boarderId: "boarder_1",
-    boarderName: "Mark",
-
-    landlordId: "landlord_1",
-    landlordName: "Julian Santos",
-  },
-
-  {
-    id: 2,
-    propertyId: 2,
-    propertyName: "Julian's Second Property",
-
-    boarderId: "boarder_1",
-    boarderName: "Mark",
-
-    landlordId: "landlord_1",
-    landlordName: "Julian Santos",
-  },
-
-  {
-    id: 3,
-    propertyId: 1,
-    propertyName: "Julian's Boarding House",
-
-    boarderId: "boarder_2",
-    boarderName: "Alex",
-
-    landlordId: "landlord_1",
-    landlordName: "Julian Santos",
-  },
-];
-
-const sampleMessages = [
-  {
-    id: 1,
-    conversationId: 1,
-    senderId: "boarder_1",
-    content: "Hello! Is the room still available?",
-    sentAt: "2026-11-13T09:00:00",
-  },
-
-  {
-    id: 2,
-    conversationId: 1,
-    senderId: "landlord_1",
-    content: "Good morning! Yes, we currently have an available room.",
-    sentAt: "2026-11-13T09:05:00",
-  },
-
-  {
-    id: 3,
-    conversationId: 1,
-    senderId: "boarder_1",
-    content: "May I ask how much the monthly rent is?",
-    sentAt: "2026-11-13T09:10:00",
-  },
-
-  {
-    id: 4,
-    conversationId: 2,
-    senderId: "boarder_1",
-    content:
-      "Good afternoon! I would like to inquire about your second property.",
-    sentAt: "2026-11-13T10:00:00",
-  },
-
-  {
-    id: 5,
-    conversationId: 3,
-    senderId: "boarder_2",
-    content: "Hello! Do you allow room reservations?",
-    sentAt: "2026-11-13T11:00:00",
-  },
-];
-
-/* ========================================
-   INITIALIZE LOCAL STORAGE
-======================================== */
-
-function initializeMessaging() {
-  if (localStorage.getItem(CONVERSATIONS_KEY) === null) {
-    localStorage.setItem(
-      CONVERSATIONS_KEY,
-      JSON.stringify(sampleConversations),
-    );
-  }
-
-  if (localStorage.getItem(MESSAGES_KEY) === null) {
-    localStorage.setItem(MESSAGES_KEY, JSON.stringify(sampleMessages));
-  }
-}
-
-function getConversations() {
-  return JSON.parse(localStorage.getItem(CONVERSATIONS_KEY) || "[]");
-}
-
-function getMessages() {
-  return JSON.parse(localStorage.getItem(MESSAGES_KEY) || "[]");
-}
-
-function saveMessages(messages) {
-  localStorage.setItem(MESSAGES_KEY, JSON.stringify(messages));
-}
-
-/* ========================================
    CURRENT ACCOUNT INFORMATION
 ======================================== */
 
 const currentRole = document.body.dataset.role;
 
-const currentAccountId = document.body.dataset.accountId;
+const currentAccountId = Number(document.body.dataset.accountId);
+
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
 
 const conversationList = document.getElementById("conversationList");
 
@@ -143,24 +28,62 @@ const messageForm = document.getElementById("messageForm");
 
 const messageInput = document.getElementById("messageInput");
 
+let conversations = [];
+
+let messages = [];
+
 let selectedConversationId = null;
+
+/* ========================================
+   LOAD CONVERSATIONS FROM DATABASE
+======================================== */
+
+async function loadConversations() {
+  try {
+    const response = await fetch("fetch_conversations.php");
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to load conversations.");
+    }
+
+    conversations = data.conversations.map((conversation) => ({
+      id: Number(conversation.conversation_id),
+
+      propertyId: Number(conversation.property_id),
+
+      propertyName: conversation.property_name,
+
+      otherPersonId: Number(conversation.other_person_id),
+
+      otherPersonName: conversation.other_person_name,
+
+      lastMessage: conversation.last_message || "No messages yet.",
+
+      lastMessageAt: conversation.last_message_at,
+    }));
+
+    displayConversations(conversationSearch.value);
+  } catch (error) {
+    console.error("Load conversations error:", error);
+
+    conversationList.textContent = "Unable to load conversations.";
+
+    conversationCount.textContent = "0";
+  }
+}
+
+/* ========================================
+   ACCOUNT CONVERSATION FILTER
+======================================== */
 
 /* ========================================
    ACCOUNT CONVERSATION FILTER
 ======================================== */
 
 function getAccountConversations() {
-  const conversations = getConversations();
-
-  if (currentRole === "admin") {
-    return conversations.filter(
-      (conversation) => conversation.landlordId === currentAccountId,
-    );
-  }
-
-  return conversations.filter(
-    (conversation) => conversation.boarderId === currentAccountId,
-  );
+  return conversations;
 }
 
 /* ========================================
@@ -168,11 +91,16 @@ function getAccountConversations() {
 ======================================== */
 
 function getLastMessage(conversationId) {
-  const messages = getMessages().filter(
-    (message) => message.conversationId === conversationId,
-  );
+  const conversation = conversations.find((item) => item.id === conversationId);
 
-  return messages.length > 0 ? messages[messages.length - 1] : null;
+  if (!conversation || !conversation.lastMessageAt) {
+    return null;
+  }
+
+  return {
+    content: conversation.lastMessage,
+    sentAt: conversation.lastMessageAt,
+  };
 }
 
 /* ========================================
@@ -182,23 +110,18 @@ function getLastMessage(conversationId) {
 function displayConversations(searchTerm = "") {
   conversationList.replaceChildren();
 
-  const conversations = getAccountConversations();
+  const search = searchTerm.toLowerCase();
 
-  const filteredConversations = conversations.filter((conversation) => {
-    const search = searchTerm.toLowerCase();
+  const filteredConversations = getAccountConversations().filter(
+    (conversation) => {
+      return (
+        conversation.propertyName.toLowerCase().includes(search) ||
+        conversation.otherPersonName.toLowerCase().includes(search)
+      );
+    },
+  );
 
-    const otherPerson =
-      currentRole === "admin"
-        ? conversation.boarderName
-        : conversation.landlordName;
-
-    return (
-      conversation.propertyName.toLowerCase().includes(search) ||
-      otherPerson.toLowerCase().includes(search)
-    );
-  });
-
-  // Sort by most recent message
+  // Sort by most recent message.
 
   filteredConversations.sort((a, b) => {
     const messageA = getLastMessage(a.id);
@@ -225,13 +148,6 @@ function displayConversations(searchTerm = "") {
   }
 
   filteredConversations.forEach((conversation) => {
-    const otherPerson =
-      currentRole === "admin"
-        ? conversation.boarderName
-        : conversation.landlordName;
-
-    const lastMessage = getLastMessage(conversation.id);
-
     const button = document.createElement("button");
 
     button.type = "button";
@@ -250,13 +166,11 @@ function displayConversations(searchTerm = "") {
 
     const name = document.createElement("h4");
 
-    name.textContent = otherPerson;
+    name.textContent = conversation.otherPersonName;
 
     const preview = document.createElement("p");
 
-    preview.textContent = lastMessage
-      ? lastMessage.content
-      : "No messages yet.";
+    preview.textContent = conversation.lastMessage;
 
     button.append(property, name, preview);
 
@@ -272,10 +186,8 @@ function displayConversations(searchTerm = "") {
    OPEN CONVERSATION
 ======================================== */
 
-function openConversation(conversationId) {
-  const conversation = getConversations().find(
-    (item) => item.id === conversationId,
-  );
+async function openConversation(conversationId) {
+  const conversation = conversations.find((item) => item.id === conversationId);
 
   if (!conversation) return;
 
@@ -285,16 +197,60 @@ function openConversation(conversationId) {
 
   activeChat.hidden = false;
 
-  chatName.textContent =
-    currentRole === "admin"
-      ? conversation.boarderName
-      : conversation.landlordName;
+  chatName.textContent = conversation.otherPersonName;
 
   chatProperty.textContent = conversation.propertyName;
 
-  displayMessages(conversationId);
+  await loadMessages(conversationId);
 
   displayConversations(conversationSearch.value);
+}
+
+/* ========================================
+   LOAD MESSAGES FROM DATABASE
+======================================== */
+
+async function loadMessages(conversationId) {
+  try {
+    const response = await fetch(
+      "fetch_messages.php?conversationId=" + encodeURIComponent(conversationId),
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to load messages.");
+    }
+
+    // Ignore responses belonging to a conversation
+    // that is no longer selected.
+
+    if (selectedConversationId !== conversationId) {
+      return;
+    }
+
+    messages = data.messages.map((message) => ({
+      id: Number(message.message_id),
+
+      conversationId: Number(message.conversation_id),
+
+      senderId: Number(message.sender_id),
+
+      content: message.message_content,
+
+      sentAt: message.sent_at,
+    }));
+
+    displayMessages(conversationId);
+
+    // Refresh the conversation preview.
+
+    await loadConversations();
+  } catch (error) {
+    console.error("Load messages error:", error);
+
+    messageContainer.textContent = "Unable to load messages.";
+  }
 }
 
 /* ========================================
@@ -304,11 +260,11 @@ function openConversation(conversationId) {
 function displayMessages(conversationId) {
   messageContainer.replaceChildren();
 
-  const messages = getMessages().filter(
+  const conversationMessages = messages.filter(
     (message) => message.conversationId === conversationId,
   );
 
-  messages.forEach((message) => {
+  conversationMessages.forEach((message) => {
     const row = document.createElement("div");
 
     const isSent = message.senderId === currentAccountId;
@@ -344,7 +300,7 @@ function displayMessages(conversationId) {
    SEND MESSAGE
 ======================================== */
 
-messageForm.addEventListener("submit", function (event) {
+messageForm.addEventListener("submit", async function (event) {
   event.preventDefault();
 
   const content = messageInput.value.trim();
@@ -353,29 +309,40 @@ messageForm.addEventListener("submit", function (event) {
     return;
   }
 
-  const messages = getMessages();
+  if (content.length > 2000) {
+    alert("Your message cannot exceed 2000 characters.");
+    return;
+  }
 
-  const newMessage = {
-    id: Date.now(),
+  try {
+    const formData = new FormData();
 
-    conversationId: selectedConversationId,
+    formData.append("conversation_id", selectedConversationId);
 
-    senderId: currentAccountId,
+    formData.append("message_content", content);
 
-    content: content,
+    formData.append("csrf_token", csrfToken);
 
-    sentAt: new Date().toISOString(),
-  };
+    const response = await fetch("process_send_message.php", {
+      method: "POST",
+      body: formData,
+    });
 
-  messages.push(newMessage);
+    const data = await response.json();
 
-  saveMessages(messages);
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to send message.");
+    }
 
-  messageInput.value = "";
+    messageInput.value = "";
 
-  displayMessages(selectedConversationId);
+    // Retrieve the updated messages from MySQL.
+    await loadMessages(selectedConversationId);
+  } catch (error) {
+    console.error("Send message error:", error);
 
-  displayConversations(conversationSearch.value);
+    alert(error.message || "Unable to send your message.");
+  }
 });
 
 /* ========================================
@@ -387,68 +354,27 @@ conversationSearch.addEventListener("input", function () {
 });
 
 /* ========================================
-   STORAGE SYNCHRONIZATION
+   INITIALIZE MESSAGING
 ======================================== */
 
-window.addEventListener("storage", function (event) {
-  if (event.key === MESSAGES_KEY || event.key === CONVERSATIONS_KEY) {
-    displayConversations(conversationSearch.value);
+async function initializeMessaging() {
+  await loadConversations();
 
-    if (selectedConversationId !== null) {
-      const conversationStillExists = getAccountConversations().some(
-        (conversation) => conversation.id === selectedConversationId,
-      );
+  // OPEN REQUESTED CONVERSATION FROM URL
 
-      if (conversationStillExists) {
-        displayMessages(selectedConversationId);
-      } else {
-        selectedConversationId = null;
+  const urlParameters = new URLSearchParams(window.location.search);
 
-        activeChat.hidden = true;
+  const requestedConversationId = Number(urlParameters.get("conversationId"));
 
-        chatPlaceholder.hidden = false;
-      }
+  if (requestedConversationId) {
+    const conversationExists = getAccountConversations().some(
+      (conversation) => conversation.id === requestedConversationId,
+    );
+
+    if (conversationExists) {
+      await openConversation(requestedConversationId);
     }
   }
-});
-
-/* ========================================
-   INITIALIZE MESSAGING
-======================================== */
-
-/* ========================================
-   INITIALIZE MESSAGING
-======================================== */
-
-// initializeMessaging();
-let existingConversations = getConversations();
-
-sampleConversations.forEach((sample) => {
-  const alreadyExists = existingConversations.some(
-    (conversation) => conversation.id === sample.id,
-  );
-
-  if (!alreadyExists) {
-    existingConversations.push(sample);
-  }
-});
-
-localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(existingConversations));
-
-displayConversations();
-
-// OPEN REQUESTED CONVERSATION FROM URL
-
-const urlParameters = new URLSearchParams(window.location.search);
-
-const requestedConversationId = Number(urlParameters.get("conversationId"));
-
-if (requestedConversationId) {
-  const conversationExists = getAccountConversations().some(
-    (conversation) => conversation.id === requestedConversationId,
-  );
-
-  if (conversationExists) {
-    openConversation(requestedConversationId);
-  }
 }
+
+initializeMessaging();

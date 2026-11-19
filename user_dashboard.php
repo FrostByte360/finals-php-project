@@ -1,8 +1,12 @@
 <?php
 
 require_once "auth.php";
+require_once "db.php";
 
 requireAuth("boarder");
+
+$boarderId = $_SESSION["account_id"];
+$boarderName = $_SESSION["full_name"];
 
 ?>
 
@@ -10,7 +14,8 @@ requireAuth("boarder");
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token"
+    content="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>">
     <title>User Dashboard</title>
 
     <link rel="stylesheet" href="styleUserDashboard.css">
@@ -18,8 +23,8 @@ requireAuth("boarder");
 </head>
 <body
     data-role="user"
-    data-account-id="boarder_1"
-    data-account-name="Mark"
+    data-account-id="<?php echo htmlspecialchars((string)$boarderId, ENT_QUOTES, 'UTF-8'); ?>"
+    data-account-name="<?php echo htmlspecialchars($boarderName, ENT_QUOTES, 'UTF-8'); ?>"
 >
 
     <!-- ======================================== STRICTLY DO NOT TOUCH THE CODE BELOW THIS LINE ======================================== -->
@@ -54,7 +59,9 @@ requireAuth("boarder");
         <div class="random-rectangle"></div>
 
         <div class="first-container-text">
-            <h1>Welcome, User!</h1>
+            <h1>
+    Welcome, <?php echo htmlspecialchars($boarderName, ENT_QUOTES, 'UTF-8'); ?>!
+</h1>
             <br>
             <p>Here's an overview of each registered boarding house in Talisay City.</p>
         </div>
