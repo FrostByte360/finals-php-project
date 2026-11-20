@@ -348,6 +348,7 @@
 
 .remove-boarder-btn {
   margin-top: 8px;
+  margin-bottom: 8px;
   padding: 6px 12px;
 
   border: none;
@@ -369,5 +370,122 @@
 
 .remove-boarder-btn:disabled {
   opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ========================================
+   CURRENT OCCUPANTS SECTION
+======================================== */
+
+.occupants-section {
+  padding: 25px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* SECTION HEADING */
+
+.occupants-section .section-heading {
+  margin-bottom: 5px;
+}
+
+.occupants-section .section-heading h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  color: #404f61;
+}
+
+.occupants-section .section-heading p {
+  margin: 0;
+  font-size: 14px;
+  color: #8291a3;
+}
+
+/* OCCUPANCY SUMMARY */
+
+.occupants-section > p {
+  margin: 0;
+  padding: 14px 16px;
+  background-color: #e7eff8;
+  border-radius: 10px;
+  color: #404f61;
+  font-size: 14px;
+}
+
+#occupantsCount {
+  margin-left: 5px;
+  font-size: 16px;
+  color: #516f96;
+}
+
+/* OCCUPANTS LIST */
+
+#occupantsList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+#occupantsList > p {
+  margin: 0;
+  padding: 15px;
+  text-align: center;
+  color: #8291a3;
+  font-size: 14px;
+}
+
+/* BOARDER ASSIGNMENT */
+
+.occupants-section .modal-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 5px;
+}
+
+.occupants-section .modal-form-group label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #404f61;
+}
+
+#availableBoarders {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background-color: white;
+  font-size: 14px;
+  color: #404f61;
+  outline: none;
+}
+
+#availableBoarders:focus {
+  border-color: #516f96;
+}
+
+/* ASSIGN BUTTON */
+
+#assignBoarderBtn {
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 8px;
+  background-color: #516f96;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+#assignBoarderBtn:hover:not(:disabled) {
+  background-color: #404f61;
+}
+
+#assignBoarderBtn:disabled {
+  background-color: #aeb9c6;
   cursor: not-allowed;
 }

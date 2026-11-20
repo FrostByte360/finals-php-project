@@ -275,6 +275,14 @@ function showPropertyInformation(id) {
 
   if (!house) return;
 
+  // Shared gallery images
+  const galleryImages = [
+    "assets/gallery-1.png",
+    "assets/gallery-2.png",
+    "assets/gallery-3.png",
+    "assets/gallery-4.png",
+  ];
+
   modalInformation.innerHTML = `
 
         <h2>${house.name}</h2>
@@ -283,14 +291,14 @@ function showPropertyInformation(id) {
 
         <div class="property-photo-gallery">
 
-            ${house.images
-              .slice(0, 4)
+            ${galleryImages
               .map(
-                (image) => `
+                (image, index) => `
                 <div class="property-photo">
                     <img
                         src="${image}"
-                        alt="${house.name} photograph"
+                        alt="${house.name} photograph ${index + 1}"
+                        data-gallery-image
                     >
                 </div>
             `,

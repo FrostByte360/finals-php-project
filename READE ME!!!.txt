@@ -1,0 +1,324 @@
+=====================================================================
+RUN SQL PROGRAM
+=====================================================================
+
+-- =====================================================
+-- TALISAY CITY BOARDING HOUSE INQUIRY SYSTEM
+-- DATABASE INITIALIZATION
+-- =====================================================
+
+CREATE DATABASE IF NOT EXISTS talisay_bhis
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
+USE talisay_bhis;
+
+
+-- =====================================================
+-- 1. ACCOUNTS
+-- Stores both boarder and landlord accounts.
+-- =====================================================
+
+CREATE TABLE accounts (
+    account_id INT AUTO_INCREMENT PRIMARY KEY,
+
+    account_type ENUM('boarder', 'landlord') NOT NULL,
+
+    full_name VARCHAR(150) NOT NULL,
+    birthdate DATE NOT NULL,
+    contact_number VARCHAR(20) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+
+    password_hash VARCHAR(255) NOT NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 2. PROPERTIES
+-- Each landlord can own only ONE property.
+-- =====================================================
+
+CREATE TABLE properties (
+    property_id INT AUTO_INCREMENT PRIMARY KEY,
+
+    landlord_id INT NOT NULL UNIQUE,
+
+    property_name VARCHAR(150) NOT NULL,
+    property_location VARCHAR(255) NOT NULL,
+    property_description TEXT,
+
+    mayor_permit VARCHAR(100) NOT NULL UNIQUE,
+    business_permit VARCHAR(100) NOT NULL UNIQUE,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_property_landlord
+        FOREIGN KEY (landlord_id)
+        REFERENCES accounts(account_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 3. ROOMS
+-- Each room belongs to one boarding house.
+-- =====================================================
+
+CREATE TABLE rooms (
+    room_id INT AUTO_INCREMENT PRIMARY KEY,
+
+    property_id INT NOT NULL,
+
+    room_number VARCHAR(30) NOT NULL,
+    room_type VARCHAR(50) NOT NULL,
+
+    max_capacity INT NOT NULL,
+    monthly_rent DECIMAL(10,2) NOT NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT uq_property_room
+        UNIQUE (property_id, room_number),
+
+    CONSTRAINT chk_room_capacity
+        CHECK (max_capacity > 0),
+
+    CONSTRAINT chk_room_rent
+        CHECK (monthly_rent >= 0),
+
+    CONSTRAINT fk_room_property
+        FOREIGN KEY (property_id)
+        REFERENCES properties(property_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 4. ROOM ASSIGNMENTS
+-- Records which boarders occupy which rooms.
+-- =====================================================
+
+CREATE TABLE room_assignments (
+    assignment_id INT AUTO_INCREMENT PRIMARY KEY,
+
+    room_id INT NOT NULL,
+    boarder_id INT NOT NULL,
+
+    assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    -- A boarder can have only one current room assignment.
+    CONSTRAINT uq_boarder_assignment
+        UNIQUE (boarder_id),
+
+    CONSTRAINT fk_assignment_room
+        FOREIGN KEY (room_id)
+        REFERENCES rooms(room_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+
+    CONSTRAINT fk_assignment_boarder
+        FOREIGN KEY (boarder_id)
+        REFERENCES accounts(account_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 5. FAVORITES
+-- Stores properties saved by boarders.
+-- =====================================================
+
+CREATE TABLE favorites (
+    favorite_id INT AUTO_INCREMENT PRIMARY KEY,
+
+    boarder_id INT NOT NULL,
+    property_id INT NOT NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT uq_boarder_favorite
+        UNIQUE (boarder_id, property_id),
+
+    CONSTRAINT fk_favorite_boarder
+        FOREIGN KEY (boarder_id)
+        REFERENCES accounts(account_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+
+    CONSTRAINT fk_favorite_property
+        FOREIGN KEY (property_id)
+        REFERENCES properties(property_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 6. CONVERSATIONS
+-- One conversation per boarder per property.
+-- The landlord is retrieved through the property.
+-- =====================================================
+
+CREATE TABLE conversations (
+    conversation_id INT AUTO_INCREMENT PRIMARY KEY,
+
+    property_id INT NOT NULL,
+    boarder_id INT NOT NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT uq_property_boarder_conversation
+        UNIQUE (property_id, boarder_id),
+
+    CONSTRAINT fk_conversation_property
+        FOREIGN KEY (property_id)
+        REFERENCES properties(property_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+
+    CONSTRAINT fk_conversation_boarder
+        FOREIGN KEY (boarder_id)
+        REFERENCES accounts(account_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 7. MESSAGES
+-- Stores individual messages within conversations.
+-- =====================================================
+
+CREATE TABLE messages (
+    message_id INT AUTO_INCREMENT PRIMARY KEY,
+
+    conversation_id INT NOT NULL,
+    sender_id INT NOT NULL,
+
+    message_content TEXT NOT NULL,
+
+    sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_message_conversation
+        FOREIGN KEY (conversation_id)
+        REFERENCES conversations(conversation_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+
+    CONSTRAINT fk_message_sender
+        FOREIGN KEY (sender_id)
+        REFERENCES accounts(account_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 8. PROPERTY IMAGES
+-- Stores image paths, not image binaries.
+-- =====================================================
+
+CREATE TABLE property_images (
+    image_id INT AUTO_INCREMENT PRIMARY KEY,
+
+    property_id INT NOT NULL,
+
+    image_path VARCHAR(255) NOT NULL,
+
+    uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_image_property
+        FOREIGN KEY (property_id)
+        REFERENCES properties(property_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- END OF DATABASE INITIALIZATION
+-- =====================================================
+
+
+
+
+
+
+
+
+<-- ============================================================================================================================ -->
+<-- ============================================================================================================================ -->
+
+in [ localhost/finals-php-project/ ] run [ localhost/finals-php-project/seed_demo_data.php ] on browser
+
+<-- ============================================================================================================================ -->
+<-- ============================================================================================================================ -->
+
+
+
+
+
+
+
+
+
+
+SHARED LOGIN PASSWORD:
+DemoPass123!
+
+Landlord accounts (8)
+Name	                Email
+Alexander Reyes	        alexander.reyes@example.test
+Samantha Cruz	        samantha.cruz@example.test
+Gabriel Mendoza	        gabriel.mendoza@example.test
+Isabella Torres	        isabella.torres@example.test
+Nathaniel Garcia	    nathaniel.garcia@example.test
+Camille Flores	        camille.flores@example.test
+Daniel Villanueva	    daniel.villanueva@example.test
+Patricia Ramos	        patricia.ramos@example.test
+
+Boarder accounts (20)
+Name	                Email
+Johnathan Smith	        johnathan.smith@example.test
+Emily Johnson	        emily.johnson@example.test
+Michael Brown	        michael.brown@example.test
+Olivia Davis	        olivia.davis@example.test
+William Wilson	        william.wilson@example.test
+Sophia Martinez	        sophia.martinez@example.test
+James Anderson	        james.anderson@example.test
+Ava Thomas	            ava.thomas@example.test
+Benjamin Taylor     	benjamin.taylor@example.test
+Mia Moore	            mia.moore@example.test
+Lucas Jackson	        lucas.jackson@example.test
+Charlotte White     	charlotte.white@example.test
+Henry Harris	        henry.harris@example.test
+Amelia Martin	        amelia.martin@example.test
+Alexander Thompson  	alexander.thompson@example.test
+Harper Garcia	        .garcia@example.test
+Daniel Clark	        daniel.clark@example.test
+Evelyn Lewis	        evelyn.lewis@example.test
+Matthew Robinson	    matthew.robinson@example.test
+Abigail Walker	        abigail.walker@example.test
+
+Presentation tip: Keep this list in a separate text file for quick access during your demonstration. You can switch between landlord and boarder accounts to demonstrate both sides of the system.

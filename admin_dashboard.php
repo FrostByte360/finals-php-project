@@ -55,6 +55,7 @@ try {
     <link rel="stylesheet" href="styleDashboard.css">
     <!-- <script src="roomData.js" defer></script> -->
     <script src="dashboardStatistics.js" defer></script>
+    <script src="gallery.js" defer></script>
 </head>
 <body>
 
@@ -159,7 +160,25 @@ try {
             </div>
 
             <div class="another-image-container">
-                    <div class="property-image-container"></div><div class="property-image-container"></div><div class="property-image-container"></div><div class="property-image-container"></div>
+                    <div class="another-image-container">
+
+    <div class="property-image-container">
+        <img src="assets/gallery-1.png" alt="Boarding House Image 1" data-gallery-image>
+    </div>
+
+    <div class="property-image-container">
+        <img src="assets/gallery-2.png" alt="Boarding House Image 2" data-gallery-image>
+    </div>
+
+    <div class="property-image-container">
+        <img src="assets/gallery-3.png" alt="Boarding House Image 3" data-gallery-image>
+    </div>
+
+    <div class="property-image-container">
+        <img src="assets/gallery-4.png" alt="Boarding House Image 4" data-gallery-image>
+    </div>
+
+</div>
             </div>
 
             <div class="text-container"><hr></div>
@@ -219,5 +238,25 @@ try {
     </div>
 </div>
 
+<!-- IMAGE LIGHTBOX -->
+
+<div id="imageLightbox" class="image-lightbox">
+
+    <button
+        type="button"
+        class="lightbox-close"
+        id="lightboxClose"
+        aria-label="Close image preview"
+    >
+        &times;
+    </button>
+
+    <img
+        id="lightboxImage"
+        src=""
+        alt="Expanded gallery image"
+    >
+
+</div>
 </body>
 </html>

@@ -20,6 +20,7 @@ $boarderName = $_SESSION["full_name"];
 
     <link rel="stylesheet" href="styleUserDashboard.css">
     <script src="userDashboard.js" defer></script>
+    <script src="gallery.js" defer></script>
 </head>
 <body
     data-role="user"
@@ -129,5 +130,25 @@ $boarderName = $_SESSION["full_name"];
 
     </div>
 
+    <!-- IMAGE LIGHTBOX -->
+
+<div id="imageLightbox" class="image-lightbox">
+
+    <button
+        type="button"
+        class="lightbox-close"
+        id="lightboxClose"
+        aria-label="Close image preview"
+    >
+        &times;
+    </button>
+
+    <img
+        id="lightboxImage"
+        src=""
+        alt="Expanded gallery image"
+    >
+
+</div>
 </body>
 </html>
